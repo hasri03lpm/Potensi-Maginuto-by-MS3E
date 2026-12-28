@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<title>Potensi Magnitudo by MS3E</title>
+<meta name="description" content="Kalkulator estimasi potensi magnitudo gempa bumi berbasis ilmiah oleh MS3E. Dilengkapi Skala MMI, Estimasi Aftershock, seismograf live, dan fitur berbagi.">
+<meta name="keywords" content="potensi magnitudo, gempa bumi, MS3E, seismik, MMI, aftershock, mitigasi bencana">
+<meta name="author" content="MS3E">
+<meta name="theme-color" content="#05080f">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305080f'/%3E%3Cpath d='M2 16 Q5 16 6 12 Q7 8 8 16 Q9 22 11 10 Q13 0 14 16 Q15 28 17 10 Q19 2 20 16 Q21 24 23 14 Q24 10 25 16 Q26 20 27 16 L30 16' stroke='%2300f5d4' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+
+:root[data-theme="dark"]{
+  --bg:#05080f;
+  --surface:#0b111e;
+  --surface2:#111a2e;
+  --surface3:#17233d;
+  --border:rgba(56, 189, 248, 0.16);
+  --border-strong:rgba(0, 245, 212, 0.35);
+  --accent:#00f5d4;
+  --accent2:#38bdf8;
+  --accent-bg:rgba(0, 245, 212, 0.08);
+  --accent-glow:rgba(0, 245, 212, 0.25);
+  --amber:#fbbf24;
+  --amber-bg:rgba(251, 191, 36, 0.1);
+  --red:#ff4d6d;
+  --red-bg:rgba(255, 77, 109, 0.12);
+  --text:#f1f5f9;
+  --text2:#94a3b8;
+  --text3:#64748b;
+  --grid:rgba(56, 189, 248, 0.035);
+  --hud-bg:rgba(11, 17, 30, 0.88);
+  --modal-overlay:rgba(2, 4, 10, 0.85);
+}
+
+:root[data-theme="light"]{
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --surface2:#f8fafc;
+  --surface3:#e2e8f0;
+  --border:rgba(15, 23, 42, 0.1);
+  --border-strong:rgba(13, 148, 136, 0.35);
+  --accent:#0d9488;
+  --accent2:#0284c7;
+  --accent-bg:rgba(13, 148, 136, 0.08);
+  --accent-glow:rgba(13, 148, 136, 0.18);
+  --amber:#d97706;
+  --amber-bg:rgba(217, 119, 6, 0.1);
+  --red:#e11d48;
+  --red-bg:rgba(225, 29, 72, 0.1);
+  --text:#0f172a;
+  --text2:#475569;
+  --text3:#94a3b8;
+  --grid:rgba(15, 23, 42, 0.035);
+  --hud-bg:rgba(255, 255, 255, 0.9);
+  --modal-overlay:rgba(15, 23, 42, 0.55);
+}
+
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:0 12px 28px;
+  transition:background .25s, color .25s;
+}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  pointer-events:none;z-index:0;
+}
+
+.app-shell{
+  position:relative;z-index:1;
+  width:100%;max-width:460px;
+  display:flex;flex-direction:column;gap:10px;
+}
+
+/* COMPACT TOP HUD HEADER + LIVE SEISMOGRAPH */
+.top-hud{
+  position:sticky;top:0;z-index:90;
+  background:var(--hud-bg);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  border-left:1px solid var(--border);
+  border-right:1px solid var(--border);
+  border-radius:0 0 16px 16px;
+  padding:10px 14px 8px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.18);
+}
+
+.hud-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:6px;
+}
+
+.brand-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 10px var(--accent);
+  flex-shrink:0;animation:pulse 1.6s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+.brand-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:15.5px;font-weight:700;letter-spacing:-.02em;
+  color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand-title span{color:var(--accent)}
+
+.hud-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.live-pill{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  color:var(--accent);background:var(--accent-bg);
+  border:1px solid var(--border-strong);
+  padding:2px 7px;border-radius:6px;
+  display:none;
+}
+.live-pill.show{display:inline-block}
+
+.theme-btn{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;transition:border-color .2s, transform .15s;
+}
+.theme-btn:hover{border-color:var(--accent)}
+.theme-btn:active{transform:scale(.92)}
+
+.seis-strip{
+  position:relative;height:34px;width:100%;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;
+}
+.seis-strip canvas{display:block;width:100%;height:100%}
+.seis-tag{
+  position:absolute;right:6px;top:3px;
+  font-family:'JetBrains Mono',monospace;font-size:8.5px;
+  letter-spacing:.08em;color:var(--text3);pointer-events:none;
+}
+
+/* COMPACT INPUT PANEL */
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.12);
+}
+
+.input-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.field{display:flex;flex-direction:column;gap:4px}
+.field.full{grid-column:1/-1}
+
+.field-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--text2);letter-spacing:.02em;
+}
+.field-head .req{color:var(--accent);font-weight:700}
+.field-head .unit{color:var(--text3);font-size:9.5px}
+
+.field input{
+  width:100%;height:38px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:0 10px;
+  font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:500;
+  color:var(--text);outline:none;
+  transition:border-color .2s, box-shadow .2s, background .2s;
+  -moz-appearance:textfield;
+}
+.field input[type="datetime-local"]{font-size:12px}
+.field input::-webkit-outer-spin-button,
+.field input::-webkit-inner-spin-button{-webkit-appearance:none}
+.field input::placeholder{color:var(--text3);font-weight:400;font-size:12px}
+.field input:focus{
+  border-color:var(--accent);
+  background:var(--surface3);
+  box-shadow:0 0 0 2px var(--accent-glow);
+}
+.field input:disabled{opacity:.35;cursor:not-allowed}
+
+.err-msg{
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  color:var(--red);display:none;
+}
+.err-msg.show{display:block}
+
+.action-row{
+  display:grid;grid-template-columns:1fr auto;gap:8px;
+  margin-top:10px;
+}
+
+.btn-calc{
+  height:42px;border:none;border-radius:10px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  color:#041318;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;
+  font-size:14px;letter-spacing:.03em;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  box-shadow:0 4px 16px var(--accent-glow);
+  transition:transform .14s, filter .2s;
+}
+[data-theme="light"] .btn-calc{color:#ffffff}
+.btn-calc:hover{filter:brightness(1.06)}
+.btn-calc:active{transform:scale(.98)}
+
+.btn-reset{
+  width:42px;height:42px;border-radius:10px;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .2s, color .2s;
+}
+.btn-reset:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ULTRA-COMPACT BENTO RESULTS */
+.results{display:none;flex-direction:column;gap:8px}
+.results.show{display:flex;animation:popIn .28s cubic-bezier(.16,1,.3,1)}
+@keyframes popIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Primary Magnitude Hero Strip */
+.mag-banner{
+  border-radius:14px;padding:12px 14px;
+  border:1px solid var(--border-strong);
+  background:linear-gradient(135deg, var(--accent-bg), var(--surface));
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  position:relative;overflow:hidden;
+}
+.mag-banner.warn{
+  border-color:var(--amber);
+  background:linear-gradient(135deg, var(--amber-bg), var(--surface));
+}
+.mag-banner.danger{
+  border-color:var(--red);
+  background:linear-gradient(135deg, var(--red-bg), var(--surface));
+}
+
+.mb-left{display:flex;flex-direction:column;gap:2px}
+.mb-tag{
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;
+}
+.mag-banner.warn .mb-tag{color:var(--amber)}
+.mag-banner.danger .mb-tag{color:var(--red)}
+.mb-sub{font-size:11.5px;color:var(--text2);font-weight:500}
+
+.mb-val{
+  font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;
+  line-height:1;letter-spacing:-.03em;color:var(--accent);
+}
+.mag-banner.warn .mb-val{color:var(--amber)}
+.mag-banner.danger .mb-val{color:var(--red)}
+
+/* Range Split (SB1 Min & Max) */
+.range-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.stat-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  color:var(--text3);letter-spacing:.06em;text-transform:uppercase;
+}
+.stat-val{
+  font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;
+  color:var(--accent);line-height:1.15;
+}
+.stat-val.warn{color:var(--amber)}
+.stat-val.danger{color:var(--red)}
+
+/* 3-Column Telemetry Strip (SBN / Phi / EAF) */
+.telemetry-grid{
+  display:grid;
+  grid-template-columns:repeat(2, 1fr);
+  gap:8px;
+}
+.telemetry-grid.has-sbn{grid-template-columns:repeat(3, 1fr)}
+
+.tele-cell{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:11px;padding:9px 10px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:3px;
+}
+.tele-k{
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  color:var(--text3);letter-spacing:.04em;text-transform:uppercase;
+}
+.tele-v{
+  font-family:'JetBrains Mono',monospace;font-size:14.5px;font-weight:700;
+  color:var(--text);
+}
+.tele-v.accent{color:var(--accent)}
+.tele-v.warn{color:var(--amber)}
+.tele-v.danger{color:var(--red)}
+
+/* Compact MMI Bar */
+.mmi-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:13px;padding:10px 12px;
+}
+.mmi-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:7px;
+}
+.mmi-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:'Space Grotesk',sans-serif;font-size:12.5px;font-weight:700;
+}
+.mmi-rom-tag{
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;
+  padding:2px 6px;border-radius:5px;
+}
+.mmi-scale-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);
+}
+.mmi-bars{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:2.5px;
+  height:5px;margin-bottom:7px;
+}
+.mmi-bar-seg{border-radius:2px;transition:opacity .3s}
+.mmi-desc{
+  font-size:11px;color:var(--text2);line-height:1.4;
+}
+
+/* Compact EWG Time Window */
+.ewg-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:13px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.ewg-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--text3);
+}
+.ewg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ewg-item{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:7px 9px;
+}
+.ewg-item-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);
+  display:flex;align-items:center;gap:5px;margin-bottom:2px;
+}
+.ewg-item-lbl i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.ewg-item-val{
+  font-family:'JetBrains Mono',monospace;font-size:10.8px;font-weight:600;
+  color:var(--text);line-height:1.3;
+}
+
+/* Direct Quick-Share Dock (No Extra Modal Needed, Plus Preview Toggle) */
+.share-dock{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:13px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.share-dock-top{
+  display:flex;justify-content:space-between;align-items:center;
+}
+.share-dock-title{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--text2);letter-spacing:.05em;text-transform:uppercase;
+}
+.btn-preview-toggle{
+  background:none;border:none;color:var(--accent);
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  cursor:pointer;text-decoration:underline;
+}
+.share-preview-box{
+  display:none;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:9px;
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;
+  color:var(--text2);line-height:1.5;white-space:pre-wrap;
+  max-height:150px;overflow-y:auto;
+}
+.share-preview-box.open{display:block}
+
+.share-btns{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;
+}
+.sbtn{
+  height:36px;border-radius:9px;border:none;cursor:pointer;
+  font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  transition:transform .12s, opacity .15s;
+}
+.sbtn:active{transform:scale(.96)}
+.sbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sbtn.copy{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.sbtn.copy.copied{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.sbtn.wa{background:#22c55e;color:#fff}
+.sbtn.tg{background:#0ea5e9;color:#fff}
+
+/* Compact Footer Disclaimer */
+.disclaimer{
+  font-family:'JetBrains Mono',monospace;font-size:9.5px;
+  color:var(--text3);line-height:1.45;text-align:center;
+  padding:4px 6px;
+}
+
+body{min-height:100vh;min-height:100dvh;padding:0 max(8px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.app-shell{max-width:720px;flex:1}
+.top-hud{padding-top:calc(10px + env(safe-area-inset-top))}
+.seis-strip{height:84px;transition:height .4s,border-color .3s;background:#04110f}
+.seis-strip.big{height:min(210px,30vh)}
+.seis-strip.warn{border-color:#fbbf24}.seis-strip.danger{border-color:#ff4d6d;animation:alarm 1s infinite}
+@keyframes alarm{50%{box-shadow:0 0 18px #ff4d6d}}
+.seis-strip.shake canvas{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:translate(2px,-1px)}75%{transform:translate(-2px,1px)}}
+.seis-tag{color:#94a3b8;left:6px;right:auto;top:auto;bottom:3px}
+.notice{display:none;font-size:12px;color:var(--amber);background:var(--amber-bg);border-radius:10px;padding:8px 10px}
+.disclaimer{font-size:11px}
+@media (prefers-reduced-motion:reduce){.seis-strip.shake canvas,.seis-strip.danger{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- STICKY COMPACT HUD HEADER + MINI SEISMOGRAPH -->
+  <header class="top-hud">
+    <div class="hud-bar">
+      <div class="brand-wrap">
+        <span class="pulse-dot"></span>
+        <div class="brand-title">Potensi magnitudo <span>by MS3E</span></div>
+      </div>
+      <div class="hud-controls">
+        <span class="live-pill" id="seisLive">—</span>
+        <button class="theme-btn" onclick="toggleTheme()" title="Mode Terang / Gelap" aria-label="Ganti Tema">
+          <span id="togIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+    <div class="seis-strip">
+      <canvas id="seisCanvas"></canvas>
+      <span class="seis-tag">Ilustrasi getaran, bukan rekaman alat</span>
+    </div>
+  </header>
+
+  <!-- COMPACT PARAMETER INPUT CARD -->
+  <section class="panel">
+    <div class="input-grid">
+      <div class="field">
+        <div class="field-head">
+          <span>Magnitudo <span class="req">*</span></span>
+          <span class="unit">M</span>
+        </div>
+        <input type="number" id="skala" placeholder="cth. 5.8" step="any" inputmode="decimal">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Kedalaman <span class="req">*</span></span>
+          <span class="unit">KM</span>
+        </div>
+        <input type="number" id="kedalaman" placeholder="cth. 30" step="any" inputmode="decimal" oninput="kontrolElevasi()">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Konstanta RR</span>
+          <span class="unit">Rock</span>
+        </div>
+        <input type="number" id="konstanta" placeholder="Rigidity Rock" step="any" inputmode="decimal">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <span>Elevasi (E)</span>
+          <span class="unit">≤10 KM</span>
+        </div>
+        <input type="number" id="elevasi" placeholder="Wajib ≤10 KM" step="any" inputmode="decimal">
+        <span class="err-msg" id="elevasiError">Wajib diisi (kedalaman 10 KM ke bawah)</span>
+      </div>
+
+      <div class="field full">
+        <div class="field-head">
+          <span>Waktu Kejadian Gempa (BMKG)</span>
+          <span class="unit">Opsional</span>
+        </div>
+        <input type="datetime-local" id="waktuGempa">
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-calc" onclick="hitung()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        ANALISIS POTENSI
+      </button>
+      <button class="btn-reset" onclick="resetForm()" title="Reset Input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" role="alert"></div>
+  <main class="results" id="resultSection">
+
+    <!-- Single SB (Kedalaman 1 - 9 KM) -->
+    <div id="sbSingle" style="display:none">
+      <div class="mag-banner" id="sbHero">
+        <div class="mb-left">
+          <div class="mb-tag">SB · SUSULAN BESAR</div>
+          <div class="mb-sub" id="sbSub">Perlu diwaspadai</div>
+        </div>
+        <div class="mb-val" id="sbVal">—</div>
+      </div>
+    </div>
+
+    <!-- Range SB1 (Kedalaman >= 10 KM) -->
+    <div id="sbRange" style="display:none">
+      <div class="range-grid">
+        <div class="stat-box">
+          <span class="stat-lbl">SB1 Minimum</span>
+          <span class="stat-val" id="minVal">—</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-lbl">SB1 Maksimum</span>
+          <span class="stat-val" id="maxVal">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Telemetry Strip: SBN (if >=100km), Phi, EAF -->
+    <div class="telemetry-grid" id="teleGrid">
+      <div class="tele-cell" id="sbnRow" style="display:none">
+        <span class="tele-k">SBN (≥100KM)</span>
+        <span class="tele-v accent" id="sbnVal">—</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-k">Phi · Radius</span>
+        <span class="tele-v accent" id="phiVal">—</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-k">EAF · Susulan</span>
+        <span class="tele-v accent" id="eafVal">—</span>
+      </div>
+    </div>
+
+    <!-- Compact MMI Scale -->
+    <div class="mmi-box" id="mmiCard" style="display:none">
+      <div class="mmi-top">
+        <div class="mmi-pill">
+          <span class="mmi-rom-tag" id="mmiRom">MMI</span>
+          <span id="mmiName">—</span>
+        </div>
+        <span class="mmi-scale-lbl">SKALA MMI I–XII</span>
+      </div>
+      <div class="mmi-bars" id="mmiTrack"></div>
+      <div class="mmi-desc" id="mmiDesc">—</div>
+    </div>
+
+    <!-- Compact EWG Window (Kedalaman >= 50 KM + Waktu) -->
+    <div class="ewg-box" id="ewgBlock" style="display:none">
+      <div class="ewg-head">
+        <span>ESTIMASI WAKTU GEMPA (EWG)</span>
+        <span>WIB · UTC+7</span>
+      </div>
+      <div class="ewg-grid">
+        <div class="ewg-item">
+          <div class="ewg-item-lbl"><i style="background:var(--accent)"></i>TERCEPAT</div>
+          <div class="ewg-item-val" id="ewgMin">—</div>
+        </div>
+        <div class="ewg-item">
+          <div class="ewg-item-lbl"><i style="background:var(--amber)"></i>TERLAMA</div>
+          <div class="ewg-item-val" id="ewgMax">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Direct Share Dock -->
+    <div class="share-dock">
+      <div class="share-dock-top">
+        <span class="share-dock-title">Kirim Laporan Cepat</span>
+        <button class="btn-preview-toggle" id="btnPrevToggle" onclick="togglePreview()">Lihat Teks</button>
+      </div>
+      <div class="share-preview-box" id="shareText"></div>
+      <div class="share-btns">
+        <button class="sbtn copy" id="btnCopy" onclick="copyTeks()">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyLabel">Salin</span>
+        </button>
+        <button class="sbtn wa" onclick="shareWa()">
+          <svg viewBox="0 0 24 24"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/></svg>
+          <span>WhatsApp</span>
+        </button>
+        <button class="sbtn tg" onclick="shareTg()">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Telegram</span>
+        </button>
+      </div>
+    </div>
+
+    
+
+  </main>
+  <div class="disclaimer"><b>Disclaimer:</b> Informasi ini disusun dari perhitungan ilmiah dan data terbatas untuk kewaspadaan dan mitigasi risiko, bukan untuk dijadikan keyakinan; waktu kejadian gempa tidak dapat diketahui secara pasti oleh manusia.</div>
+</div>
+
+<script>
+/* THEME MANAGEMENT */
+function getPreferred(){
+  const s=localStorage.getItem('ms3e-theme');
+  if(s) return s;
+  return window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';
+}
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('togIcon').textContent=t==='dark'?'🌙':'☀️';
+  localStorage.setItem('ms3e-theme',t);
+}
+function toggleTheme(){
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+}
+applyTheme(getPreferred());
+
+/* SEISMOGRAF 3 KANAL (ilustrasi): gelombang P, S, lalu coda meluruh */
+const cv=document.getElementById('seisCanvas'),cx=cv.getContext('2d'),strip=cv.parentElement;
+const RATE=90,CYCLE=9,BESAR=6; // M minimal untuk getar layar
+let sumber='';
+// M3 ke bawah nyaris datar, M8 penuh
+const kuat=m=>m?Math.max(.04,Math.pow(Math.min(1,Math.max(0,(m-3)/5)),1.6)):0;
+let mag=0,t=0,last=0,acc=0,buf=[[],[],[]],ph=[0,2,4],noise=[0,0,0];
+function envelope(u){
+  const p=u>.6?.25*Math.exp(-(u-.6)*1.3):0;
+  const q=u>2.1?Math.min(1,(u-2.1)*5)*Math.exp(-Math.max(0,u-2.4)*.55):0;
+  return{p:p,s:q};
+}
+function sample(){
+  t+=1/RATE;
+  const e=mag?envelope(t%CYCLE):{p:0,s:0};
+  const power=kuat(mag);
+  for(let c=0;c<3;c++){
+    noise[c]=noise[c]*.55+(Math.random()-.5)*.9;
+    ph[c]+=.55+c*.09+Math.random()*.25;
+    const v=noise[c]*.03
+      +power*e.p*(c===0?1.6:.7)*(Math.sin(ph[c]*1.9)+noise[c])
+      +power*e.s*(c===0?.6:1)*(Math.sin(ph[c]*.8)*.75+Math.sin(ph[c]*.27)*.35+noise[c]*.7);
+    buf[c].push(Math.max(-1.25,Math.min(1.25,v)));
+  }
+}
+function drawSeis(now){
+  const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  acc+=Math.min(.1,(now-(last||now))/1000)*RATE;last=now;
+  while(acc>=1){sample();acc--;}
+  const max=Math.ceil(w/1.4);
+  buf.forEach(b=>{if(b.length>max)b.splice(0,b.length-max)});
+  cx.clearRect(0,0,w,h);
+  cx.lineWidth=1;cx.strokeStyle='rgba(94,234,212,.12)';cx.beginPath();
+  const off=(t*RATE*1.4)%24;
+  for(let x=w-off;x>0;x-=24){cx.moveTo(x,0);cx.lineTo(x,h)}
+  for(let y=0;y<h;y+=14){cx.moveTo(0,y);cx.lineTo(w,y)}
+  cx.stroke();
+  const col=mag>=BESAR?'#ff4d6d':mag>=5?'#fbbf24':'#00f5d4';
+  ['Z','N','E'].forEach((name,c)=>{
+    const mid=h*(c+.5)/3,b=buf[c],x0=w-b.length*1.4;
+    cx.beginPath();cx.strokeStyle=col;cx.lineWidth=1.2;cx.lineJoin='round';
+    cx.shadowColor=col;cx.shadowBlur=mag>=BESAR?7:3;
+    b.forEach((v,i)=>{const x=x0+i*1.4,y=mid-v*h*.2;i?cx.lineTo(x,y):cx.moveTo(x,y)});
+    cx.stroke();cx.shadowBlur=0;
+    cx.fillStyle='#94a3b8';cx.font='9px monospace';cx.fillText(name,4,mid-3);
+  });
+  const u=t%CYCLE;
+  if(mag){cx.fillStyle=col;cx.font='bold 11px monospace';
+    cx.fillText(sumber+' M '+mag.toFixed(1)+(u>2.1?'  gelombang S':u>.6?'  gelombang P':''),18,12);}
+  strip.classList.toggle('shake',mag>=BESAR&&u>2.1&&u<4.6);
+  requestAnimationFrame(drawSeis);
+}
+requestAnimationFrame(drawSeis);
+function setSeis(m,label){
+  mag=m;t=0;sumber=label||'';buf=[[],[],[]];
+  strip.className='seis-strip'+(m>=BESAR?' danger':m>=5?' warn':'');
+  strip.style.height=Math.round(84+kuat(m)*130)+'px';
+  const el=document.getElementById('seisLive');
+  el.textContent=m?'M '+m.toFixed(1):'';el.classList.toggle('show',!!m);
+  if(m>=BESAR&&navigator.vibrate) navigator.vibrate([500,150,500,150,800]);
+}
+
+/* MMI SCALE */
+const MMI=[
+  {lv:'I',   nama:'Tidak Terasa',     desc:'Hanya terdeteksi seismograf. Tidak dirasakan manusia.',           minM:0,   col:'#10b981'},
+  {lv:'II',  nama:'Sangat Lemah',     desc:'Dirasakan sedikit orang dalam kondisi tenang di lantai atas.',    minM:2,   col:'#10b981'},
+  {lv:'III', nama:'Lemah',            desc:'Terasa getaran seperti truk kecil lewat. Berlangsung singkat.',   minM:3,   col:'#34d399'},
+  {lv:'IV',  nama:'Sedang',           desc:'Benda gantung berayun. Kendaraan parkir bergetar terasa.',        minM:4,   col:'#38bdf8'},
+  {lv:'V',   nama:'Agak Kuat',        desc:'Dirasakan hampir semua orang. Benda kecil mulai berjatuhan.',     minM:4.5, col:'#fbbf24'},
+  {lv:'VI',  nama:'Kuat',             desc:'Semua orang merasakannya. Kerusakan ringan pada bangunan rapuh.', minM:5,   col:'#f59e0b'},
+  {lv:'VII', nama:'Sangat Kuat',      desc:'Kerusakan signifikan. Bangunan tidak kuat retak parah.',          minM:5.5, col:'#f97316'},
+  {lv:'VIII',nama:'Merusak',          desc:'Kerusakan berat meluas. Bangunan tua runtuh.',                    minM:6,   col:'#ef4444'},
+  {lv:'IX',  nama:'Menghancurkan',    desc:'Banyak bangunan runtuh. Tanah retak. Pipa bawah tanah rusak.',    minM:6.5, col:'#e11d48'},
+  {lv:'X',   nama:'Sangat Merusak',   desc:'Hanya bangunan tahan gempa bertahan. Rel kereta melengkung.',     minM:7,   col:'#be123c'},
+  {lv:'XI',  nama:'Bencana',          desc:'Hampir semua struktur hancur. Jembatan dan rel putus.',           minM:7.5, col:'#9f1239'},
+  {lv:'XII', nama:'Malapetaka Total', desc:'Total kehancuran. Perubahan topografi permanen.',                 minM:8,   col:'#881337'},
+];
+function getMmi(m){for(let i=MMI.length-1;i>=0;i--) if(m>=MMI[i].minM) return MMI[i];return MMI[0]}
+function renderMmi(mag){
+  const m=getMmi(mag);const idx=MMI.findIndex(x=>x.lv===m.lv);
+  const tk=document.getElementById('mmiTrack');tk.innerHTML='';
+  MMI.forEach((item,i)=>{
+    const s=document.createElement('div');
+    s.className='mmi-bar-seg';
+    s.style.background=item.col;
+    s.style.opacity=i<=idx?'1':'0.16';
+    tk.appendChild(s);
+  });
+  const rom=document.getElementById('mmiRom');
+  rom.textContent='MMI '+m.lv;
+  rom.style.background=m.col+'24';
+  rom.style.color=m.col;
+  rom.style.border='1px solid '+m.col+'55';
+  const nm=document.getElementById('mmiName');
+  nm.textContent=m.nama;
+  nm.style.color=m.col;
+  document.getElementById('mmiDesc').textContent=m.desc;
+  document.getElementById('mmiCard').style.display='block';
+}
+
+/* FORM HELPERS */
+function kontrolElevasi(){
+  const k=+document.getElementById('kedalaman').value;
+  document.getElementById('elevasiError').classList.remove('show');
+  const el=document.getElementById('elevasi');
+  if(k>=11){el.value='';el.disabled=true;}else{el.disabled=false;}
+}
+function resetForm(){
+  ['skala','kedalaman','konstanta','elevasi','waktuGempa'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.value='';el.disabled=false;
+  });
+  document.getElementById('elevasiError').classList.remove('show');
+  document.getElementById('resultSection').classList.remove('show');
+  document.getElementById('notice').style.display='none';
+  setSeis(0);
+}
+function formatWIB(d){
+  return d.toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Jakarta"})+" WIB";
+}
+function magClass(v){return v>=7?'danger':v>=5?'warn':''}
+function hide(id){document.getElementById(id).style.display='none'}
+function show(id,d){document.getElementById(id).style.display=d||'block'}
+
+/* NEW REPORT FORMAT FOR SHARING */
+let hasilRingkas='';
+function buildRingkas(data){
+  const ts=new Date().toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta',hour12:false});
+  let s='📡 *LAPORAN ANALISIS SEISMIK — MS3E*\n';
+  s+='🕒 '+ts+' WIB\n';
+  s+='━━━━━━━━━━━━━━━━━━━━━━\n';
+  s+='📥 *DATA PARAMETER*\n';
+  s+='• Magnitudo Awal : M '+data.sk+'\n';
+  s+='• Kedalaman      : '+data.kd+' KM\n';
+  if(data.rr) s+='• Konstanta RR   : '+data.rr+'\n';
+  if(data.ev) s+='• Elevasi (E)    : '+data.ev+'\n';
+  s+='\n📊 *HASIL ESTIMASI POTENSI*\n';
+  if(data.sb)    s+='• Susulan Besar (SB) : *M '+data.sb+'*\n';
+  if(data.sbMin && data.sbMax) s+='• Rentang SB1        : *M '+data.sbMin+' – M '+data.sbMax+'*\n';
+  if(data.sbn)   s+='• Potensi SBN        : *M '+data.sbn+'*\n';
+  s+='• Radius Phi         : '+data.phi+' KM\n';
+  s+='• Estimasi Aftershock: '+data.eaf+' kali\n';
+  if(data.mmi)   s+='• Intensitas MMI     : '+data.mmi+'\n';
+  if(data.ewgMin && data.ewgMax){
+    s+='\n⏳ *ESTIMASI WAKTU GEMPA (EWG)*\n';
+    s+='• Tercepat : '+data.ewgMin+'\n';
+    s+='• Terlama  : '+data.ewgMax+'\n';
+  }
+  s+='━━━━━━━━━━━━━━━━━━━━━━\n';
+  s+='_Disclaimer: Informasi ini disusun dari perhitungan ilmiah dan data terbatas untuk kewaspadaan dan mitigasi risiko, bukan untuk dijadikan keyakinan; waktu kejadian gempa tidak dapat diketahui secara pasti oleh manusia._';
+  return s;
+}
+
+function togglePreview(){
+  const box=document.getElementById('shareText');
+  const btn=document.getElementById('btnPrevToggle');
+  box.classList.toggle('open');
+  btn.textContent=box.classList.contains('open')?'Sembunyikan':'Lihat Teks';
+}
+function copyTeks(){
+  navigator.clipboard.writeText(hasilRingkas).then(()=>{
+    const b=document.getElementById('btnCopy');
+    const l=document.getElementById('copyLabel');
+    b.classList.add('copied');
+    l.textContent='Tersalin';
+    setTimeout(()=>{b.classList.remove('copied');l.textContent='Salin';},2000);
+  });
+}
+function shareWa(){window.open('https://wa.me/?text='+encodeURIComponent(hasilRingkas),'_blank')}
+function shareTg(){window.open('https://t.me/share/url?url=&text='+encodeURIComponent(hasilRingkas),'_blank')}
+
+/* EXACT UNCHANGED CALCULATION LOGIC */
+function hitung(){
+  const sk=+document.getElementById('skala').value;
+  const kd=+document.getElementById('kedalaman').value;
+  const rr=+document.getElementById('konstanta').value;
+  const ev=+document.getElementById('elevasi').value;
+  const waktuInput=document.getElementById('waktuGempa').value;
+
+  document.getElementById('elevasiError').classList.remove('show');
+  hide('sbSingle');hide('sbRange');hide('ewgBlock');
+  document.getElementById('mmiCard').style.display='none';
+  const nt=document.getElementById('notice'), pesan=[];
+  nt.style.display='none';
+  document.getElementById('resultSection').classList.remove('show');
+  setSeis(0);
+  if(!(sk>0&&kd>0)){nt.textContent='Isi magnitudo dan kedalaman dengan angka di atas 0.';nt.style.display='block';return;}
+  let sbNow=NaN, peak=[];
+  const F=Number.isFinite, M=v=>F(v)?'M '+v.toFixed(1):'—';
+
+  if(kd>=1&&kd<=10&&!ev){document.getElementById('elevasiError').classList.add('show');return;}
+
+  const logK=Math.log10(kd);
+  const logS=Math.log10(sk);
+  const logR=Math.log10(rr);
+  let sb1Max,sb1Min;
+  const sd={sk:sk,kd:kd,rr:rr||null,ev:ev||null};
+
+  if(kd>=1&&kd<=10){
+    const logE=Math.log10(ev);
+    const hasil=(logK/logS/logE)*logR;
+    const SB=sk-Math.log10(hasil);
+    const cls=F(SB)?magClass(SB):'';
+    document.getElementById('sbHero').className='mag-banner'+(cls?' '+cls:'');
+    document.getElementById('sbVal').textContent=M(SB);
+    document.getElementById('sbSub').textContent=!F(SB)?'Tidak dapat dihitung':SB>=5?'⚠ Berpotensi merusak':'Perlu diwaspadai';
+    show('sbSingle');
+    if(F(SB)){sbNow=SB;sd.sb=SB.toFixed(1);renderMmi(SB);peak.push(SB);}
+  }
+
+  const teleGrid=document.getElementById('teleGrid');
+  teleGrid.classList.remove('has-sbn');
+  document.getElementById('sbnRow').style.display='none';
+
+  if(kd>=11){
+    const h04=logK/logS;
+    const h05=h04*logR;
+    const log05=Math.log10(h05);
+    sb1Max=sk+log05;sb1Min=sk-log05;
+    [['maxVal',sb1Max],['minVal',sb1Min]].forEach(([id,v])=>{
+      const e=document.getElementById(id);e.textContent=M(v);e.className='stat-val '+(F(v)?magClass(v):'');
+    });
+    show('sbRange');
+    if(F(sb1Max)&&F(sb1Min)){sd.sbMax=sb1Max.toFixed(1);sd.sbMin=sb1Min.toFixed(1);renderMmi(sb1Max);peak.push(sb1Max,sb1Min);}
+
+    if(kd>=100){
+      const H1=logK/logS;
+      const H2=H1/0.2*4;
+      const H3=H2*logR;
+      const H4=Math.log10(H3);
+      const SBN=sk+H4;
+      document.getElementById('sbnVal').textContent=M(SBN);
+      document.getElementById('sbnVal').className='tele-v '+(magClass(SBN)||'accent');
+      document.getElementById('sbnRow').style.display='flex';
+      teleGrid.classList.add('has-sbn');
+      if(F(SBN)){sd.sbn=SBN.toFixed(1);peak.push(SBN);}
+    }
+  }
+
+  const akar=Math.sqrt(sk**2+kd**2);
+  const phi=(akar*logR)-(akar/logR);
+  document.getElementById('phiVal').textContent=F(phi)?phi.toFixed(0)+' KM':'—';
+  sd.phi=F(phi)?phi.toFixed(0):'—';
+
+  const eaf=Math.ceil(akar*0.5);
+  document.getElementById('eafVal').textContent=eaf+' kali';
+  sd.eaf=eaf;
+
+  const magForMmi=F(sb1Max)?sb1Max:F(sbNow)?sbNow:sk;
+  const mi=getMmi(magForMmi);
+  sd.mmi=mi.lv+' ('+mi.nama+')';
+
+  if(kd>=50&&F(sb1Max)&&F(sb1Min)&&waktuInput){
+    const ewMaxJam=sb1Max*0.15*24;
+    const ewMinJam=sb1Min*0.10*24;
+    const tGempa=new Date(waktuInput);
+    const tCepat=new Date(tGempa.getTime()+ewMinJam*3600000);
+    const tLama=new Date(tGempa.getTime()+ewMaxJam*3600000);
+    const ms=formatWIB(tCepat),mx=formatWIB(tLama);
+    document.getElementById('ewgMin').textContent=ms;
+    document.getElementById('ewgMax').textContent=mx;
+    show('ewgBlock');sd.ewgMin=ms;sd.ewgMax=mx;
+  }
+
+  if(kd<1||(kd>10&&kd<11)) pesan.push('Tidak ada rumus susulan untuk kedalaman ini (SB: 1–10 KM, SB1: mulai 11 KM).');
+  else if(!peak.length) pesan.push('Susulan tidak dapat dihitung. Periksa RR dan Elevasi (harus di atas 0; Elevasi tidak boleh 1).');
+  if(pesan.length){nt.textContent=pesan.join(' ');nt.style.display='block';}
+  const hasilSusulan=[['SB',sd.sb],['SB1 Maks',sd.sbMax],['SB1 Min',sd.sbMin],['SBN',sd.sbn]]
+    .filter(x=>x[1]!==undefined).sort((a,b)=>b[1]-a[1]);
+  if(hasilSusulan.length) setSeis(+hasilSusulan[0][1],hasilSusulan[0][0]);
+  hasilRingkas=buildRingkas(sd);
+  document.getElementById('shareText').textContent=hasilRingkas;
+  const rs=document.getElementById('resultSection');
+  rs.classList.add('show');
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
