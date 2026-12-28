@@ -489,7 +489,6 @@ body{min-height:100vh;min-height:100dvh;padding:0 max(8px,env(safe-area-inset-ri
       <div class="field">
         <div class="field-head">
           <span>Konstanta RR</span>
-          <span class="unit">Rock</span>
         </div>
         <input type="number" id="konstanta" placeholder="Rigidity Rock" step="any" inputmode="decimal">
       </div>
@@ -530,7 +529,7 @@ body{min-height:100vh;min-height:100dvh;padding:0 max(8px,env(safe-area-inset-ri
     <div id="sbSingle" style="display:none">
       <div class="mag-banner" id="sbHero">
         <div class="mb-left">
-          <div class="mb-tag">SB · SUSULAN BESAR</div>
+          <div class="mb-tag">SB · SKALA BARU</div>
           <div class="mb-sub" id="sbSub">Perlu diwaspadai</div>
         </div>
         <div class="mb-val" id="sbVal">—</div>
@@ -558,7 +557,7 @@ body{min-height:100vh;min-height:100dvh;padding:0 max(8px,env(safe-area-inset-ri
         <span class="tele-v accent" id="sbnVal">—</span>
       </div>
       <div class="tele-cell">
-        <span class="tele-k">Phi · Radius</span>
+        <span class="tele-k">Phi · Kedalaman Gempa</span>
         <span class="tele-v accent" id="phiVal">—</span>
       </div>
       <div class="tele-cell">
@@ -783,10 +782,10 @@ function buildRingkas(data){
   if(data.rr) s+='• Konstanta RR   : '+data.rr+'\n';
   if(data.ev) s+='• Elevasi (E)    : '+data.ev+'\n';
   s+='\n📊 *HASIL ESTIMASI POTENSI*\n';
-  if(data.sb)    s+='• Susulan Besar (SB) : *M '+data.sb+'*\n';
+  if(data.sb)    s+='• Skala Baru (SB)    : *M '+data.sb+'*\n';
   if(data.sbMin && data.sbMax) s+='• Rentang SB1        : *M '+data.sbMin+' – M '+data.sbMax+'*\n';
   if(data.sbn)   s+='• Potensi SBN        : *M '+data.sbn+'*\n';
-  s+='• Radius Phi         : '+data.phi+' KM\n';
+  s+='• Kedalaman Gempa    : '+data.phi+' KM\n';
   s+='• Estimasi Aftershock: '+data.eaf+' kali\n';
   if(data.mmi)   s+='• Intensitas MMI     : '+data.mmi+'\n';
   if(data.ewgMin && data.ewgMax){
